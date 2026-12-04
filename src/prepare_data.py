@@ -94,6 +94,7 @@ def clean(df, log):
     df = step("Pārdota tikai daļa", df["share_num"] == df["share_den"])
     df = step("Trūkst cenas, platības vai datuma", df[["price", "area", "date"]].notna().all(axis=1))
     df = step(f"Darījums pirms {MIN_DATE}", df["date"] >= MIN_DATE)
+    df = step("Pagrabs vai cokolstāvs (stāvs < 1)", df["floor"].isna() | (df["floor"] >= 1))
     df = step("Neticama platība (ārpus 15–250 m²)", df["area"].between(15, 250))
     df["price_m2"] = df["price"] / df["area"]
     df = step("Neticama cena par m² (ārpus 200–8000 €)", df["price_m2"].between(200, 8000))
