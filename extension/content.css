@@ -1,0 +1,21 @@
+.istacena {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid #b9d7cf;
+  border-radius: 8px;
+  background: #f3faf8;
+  font: 13px/1.5 Arial, sans-serif;
+  color: #183d50;
+  text-align: left;
+}
+.istacena p { margin: 4px 0; }
+.istacena-title { font-weight: bold; font-size: 14px; color: #14756d; margin-bottom: 4px; }
+.istacena-price b { font-size: 16px; }
+.istacena-range, .istacena-note { color: #5b6b75; }
+.istacena-note { font-size: 11px; }
+.istacena-verdict { font-weight: bold; }
+.istacena-up { color: #b5432f; }
+.istacena-down { color: #14756d; }
+.istacena-ok { color: #183d50; }
+.istacena-warn { color: #8a5a00; }
+.istacena-error, .istacena-info { background: #fbf6ee; border-color: #e6cfa8; }

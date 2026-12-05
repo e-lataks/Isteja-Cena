@@ -17,6 +17,22 @@ parser.add_argument("--materials", default="betons", choices=["betons", "kiegeli
 parser.add_argument("--cena", type=float, help="Sludinājuma cena salīdzināšanai")
 a = parser.parse_args()
 
+errors = []
+if not (a.indekss.isdigit() and len(a.indekss) == 4):
+    errors.append("pasta indeksam jābūt 4 cipariem, piem. 1021")
+if not 15 <= a.platiba <= 250:
+    errors.append("platībai jābūt 15–250 m²")
+if a.istabas < 1:
+    errors.append("istabu skaitam jābūt vismaz 1")
+if a.stavs < 1:
+    errors.append("pagraba stāvus modelis nevērtē (stāvam jābūt vismaz 1)")
+if a.stavs > a.stavi:
+    errors.append("stāvs nevar būt lielāks par mājas stāvu skaitu")
+if not 1800 <= a.gads <= date.today().year + 2:
+    errors.append("neticams būvniecības gads")
+if errors:
+    parser.exit(1, "Kļūda ievadē:\n  - " + "\n  - ".join(errors) + "\n")
+
 today = date.today()
 flat = pd.DataFrame([{
     "postal_code": a.indekss, "material_group": a.materials, "area": a.platiba, "rooms": a.istabas,
@@ -25,7 +41,11 @@ flat = pd.DataFrame([{
     "months": (today.year - 2021) * 12 + today.month - 1,
 }])
 
-price = joblib.load(MODEL_FILE).predict(flat)[0] * a.platiba
+model = joblib.load(MODEL_FILE)
+known = model[0].named_transformers_["cat"][-1].categories_[0]
+if a.indekss not in known:
+    print(f"Brīdinājums: indekss {a.indekss} nav apmācības datos, prognoze būs mazāk precīza.")
+price = model.predict(flat)[0] * a.platiba
 print(f"Prognozētā darījuma cena: {price:,.0f} € ({price / a.platiba:,.0f} €/m²)".replace(",", " "))
 if a.cena:
     diff = (a.cena - price) / price * 100

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ĪstāCena — dzīvokļa cenas pārbaude",
+  "version": "0.2.0",
+  "description": "ss.lv dzīvokļa sludinājumā parāda prognozēto reālo darījuma cenu, balstoties uz VZD darījumu datiem.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.ss.lv/msg/*/real-estate/flats/*",
+        "https://www.ss.com/msg/*/real-estate/flats/*",
+        "https://ss.lv/msg/*/real-estate/flats/*",
+        "https://ss.com/msg/*/real-estate/flats/*"
+      ],
+      "js": ["model.js", "content.js"],
+      "css": ["content.css"]
+    }
+  ]
+}
