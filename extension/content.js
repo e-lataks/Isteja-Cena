@@ -9,7 +9,18 @@ const MATERIALS = [
   [/ķieģeļ|кирпич/, "kiegelis"], [/panel|панел|monol|монол/, "betons"],
   [/kok|дерев/, "koks"], [/blok|блоч|gāzbet|газобет/, "vieglbetons"],
 ];
-const STREET_SUFFIX = /\s+(iela|gatve|prospekts|bulvāris|šoseja|laukums|krastmala|aleja|dambis|līnija|ceļš)$/;
+const STREET_SUFFIX = /\s+(iela|gatve|prospekts|bulvaris|soseja|laukums|krastmala|aleja|dambis|linija|cels)$/;
+const CYRILLIC = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "jo", ж: "z", з: "z", и: "i", й: "j", к: "k",
+  л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "c",
+  ч: "c", ш: "s", щ: "s", ъ: "", ы: "i", ь: "", э: "e", ю: "ju", я: "ja",
+};
+
+function streetKey(street) {
+  const latin = street.toLowerCase().replace(/[а-яё]/g, (ch) => CYRILLIC[ch]);
+  const plain = latin.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return plain.replace(STREET_SUFFIX, "").trim();
+}
 
 function cell(id) {
   const el = document.getElementById(id);
@@ -49,7 +60,7 @@ function readAd() {
 }
 
 function postalCode(street, model) {
-  const key = street.toLowerCase().replace(STREET_SUFFIX, "").trim();
+  const key = streetKey(street);
   return model.streets[key] || model.streets_last_word[key.split(" ").pop()] || null;
 }
 

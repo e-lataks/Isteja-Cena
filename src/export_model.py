@@ -1,5 +1,6 @@
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 import joblib
@@ -11,11 +12,12 @@ TRAIN_FILE = Path("data/processed/train.csv")
 RESULTS_FILE = Path("results/eksperimenti.csv")
 OUT_FILE = Path("extension/model.js")
 
-STREET_SUFFIX = r"\s+(iela|gatve|prospekts|bulvāris|šoseja|laukums|krastmala|aleja|dambis|līnija|ceļš|šķērslīnija)$"
+STREET_SUFFIX = r"\s+(iela|gatve|prospekts|bulvaris|soseja|laukums|krastmala|aleja|dambis|linija|cels|skerslinija)$"
 
 
 def street_key(name):
-    name = str(name).strip().lower()
+    name = unicodedata.normalize("NFD", str(name).strip().lower())
+    name = "".join(ch for ch in name if not unicodedata.combining(ch))
     return re.sub(STREET_SUFFIX, "", name).strip()
 
 
