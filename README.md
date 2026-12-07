@@ -1,4 +1,4 @@
-# ĪstāCena — dzīvokļa cenas pārbaude
+# ĪstāCena - dzīvokļa cenas pārbaude
 
 Chrome paplašinājums, kas ss.lv dzīvokļa pārdošanas sludinājumā parāda, par cik līdzīgi dzīvokļi Rīgā
 **reāli tiek pārdoti**, un vai sludinājuma cena ir zem tirgus, atbilst tirgum vai ir dārgāka par to.
