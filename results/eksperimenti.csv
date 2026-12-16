@@ -1,3 +1,5 @@
-eksperiments,MAE_eur,MdAPE_proc,lidz_20proc
-E0 Bāzes modelis,27479,26.6,39.9
-E1 Lineārā regresija,20857,22.7,44.5
+eksperiments,MAE_eur,MdAPE_proc,lidz_20proc,laiks_s
+E0 Bāzes modelis,27479,26.6,39.9,0.0
+E1 Lineārā regresija,20857,22.7,44.5,0.2
+E2 Gadījuma mežs,15448,15.9,58.9,9.8
+E3 Gradientu boostings,15034,15.7,60.1,3.5

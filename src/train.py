@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import joblib
@@ -6,7 +7,7 @@ import pandas as pd
 from models import Dataset, Evaluator, SklearnModel, experiments
 
 RESULTS_DIR = Path("results")
-MODEL_FILE = Path("models/linear_regression.joblib")
+MODEL_DIR = Path("models")
 
 
 def save_examples(model, test):
@@ -21,8 +22,13 @@ def save_examples(model, test):
 def main():
     data = Dataset()
     evaluator = Evaluator(data.test)
-    models = [m.fit(data.train) for m in experiments()]
-    table = pd.DataFrame([evaluator.score(m) for m in models])
+    models, rows = experiments(), []
+    for m in models:
+        start = time.time()
+        m.fit(data.train)
+        rows.append({**evaluator.score(m), "laiks_s": round(time.time() - start, 1)})
+        print(f"{m.name}: gatavs")
+    table = pd.DataFrame(rows)
 
     RESULTS_DIR.mkdir(exist_ok=True)
     table.to_csv(RESULTS_DIR / "eksperimenti.csv", index=False)
@@ -30,13 +36,15 @@ def main():
     ml = table[[isinstance(m, SklearnModel) for m in models]]
     best = models[ml["MdAPE_proc"].idxmin()]
     save_examples(best, data.test)
-    MODEL_FILE.parent.mkdir(exist_ok=True)
-    joblib.dump(best.pipeline, MODEL_FILE)
+    MODEL_DIR.mkdir(exist_ok=True)
+    joblib.dump(best.pipeline, MODEL_DIR / "best_model.joblib")
+    joblib.dump(models[1].pipeline, MODEL_DIR / "linear_regression.joblib")
 
+    print()
     print(table.to_string(index=False))
     gain = (1 - ml["MAE_eur"].min() / table["MAE_eur"][0]) * 100
     print(f"\nLabākais modelis: {best.name} — par {gain:.1f} % precīzāks (MAE) nekā bāzes modelis.")
-    print(f"Testa kopa: {len(data.test)} darījumi. Modelis saglabāts: {MODEL_FILE}")
+    print(f"Testa kopa: {len(data.test)} darījumi. Saglabāts: models/best_model.joblib")
 
 
 if __name__ == "__main__":

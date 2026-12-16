@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -57,7 +58,7 @@ class SklearnModel(PriceModel):
         num = [SimpleImputer(strategy="median")] + ([StandardScaler()] if scale else [])
         prep = ColumnTransformer([
             ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"),
-                                  OneHotEncoder(handle_unknown="ignore")), CATEGORICAL),
+                                  OneHotEncoder(handle_unknown="ignore", sparse_output=False)), CATEGORICAL),
             ("num", make_pipeline(*num), NUMERIC),
         ])
         self.pipeline = make_pipeline(prep, estimator)
@@ -89,4 +90,8 @@ def experiments():
     return [
         MedianBaseline(),
         SklearnModel("E1 Lineārā regresija", LinearRegression()),
+        SklearnModel("E2 Gadījuma mežs", RandomForestRegressor(
+            n_estimators=200, min_samples_leaf=3, n_jobs=-1, random_state=42), scale=False),
+        SklearnModel("E3 Gradientu boostings", HistGradientBoostingRegressor(
+            max_iter=500, learning_rate=0.05, random_state=42), scale=False),
     ]
