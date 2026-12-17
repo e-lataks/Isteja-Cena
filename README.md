@@ -2,7 +2,7 @@
 
 Chrome paplašinājums, kas ss.lv dzīvokļa pārdošanas sludinājumā parāda, par cik līdzīgi dzīvokļi Rīgā
 **reāli tiek pārdoti**, un vai sludinājuma cena ir zem tirgus, atbilst tirgum vai ir dārgāka par to.
-Pašreizējā versija: **Beta (v0.3-beta)**.
+Pašreizējā versija: **Gold (v1.0-gold)** — semestra noslēguma versija.
 
 ## Problēma
 Pērkot dzīvokli, cilvēks ss.lv redz cenu, ko vēlas pārdevējs, bet nezina,
@@ -16,21 +16,29 @@ Dzīvokļa cena vienlaikus ir atkarīga no daudziem faktoriem: atrašanās vieta
 platības, stāva, mājas vecuma un materiāla. Šādu likumsakarību nevar uzrakstīt
 ar roku, bet modelis to var iemācīties no desmitiem tūkstošu reālu darījumu.
 
-## Ko Beta versija prot
+## Ko Gold versija prot
 - ss.lv / ss.com dzīvokļa **pārdošanas** sludinājumā (latviešu un krievu versijā) zem cenas parāda:
-  prognozēto darījuma cenu, cenu par m², aptuveno diapazonu un vērtējumu
-  („lētāk par tirgu” / „atbilst tirgum” / „dārgāk par tirgu”, robeža ±10 %).
+  vērtējumu („lētāk par tirgu” / „atbilst tirgum” / „dārgāk par tirgu”, robeža ±10 %),
+  cenu skalu (sludinājuma cena pret prognozi un zaļo zonu ±10 %) un ticamo diapazonu.
 - Prognozi aprēķina gradientu boostinga modelis (E4) ar ielas tipisko cenu par m²; viss aprēķins notiek pārlūkā.
 - Brīdina par zemāku precizitāti: nezināma iela, nezināma sērija, māja būvēta pirms 1945. g., prognoze > 250 000 €, dzīvoklis > 150 m².
 - Saprotami atsakās novērtēt, ja trūkst datu, ja tas ir pagraba stāvs vai ja dzīvoklis nav Rīgā.
 - Īres sludinājumus nevērtē.
-- Darbojas bez interneta pieprasījumiem: modelis ir iekļauts paplašinājumā.
+- Darbojas bez interneta pieprasījumiem: modelis ir iekļauts paplašinājumā, dati netiek sūtīti.
+- Teksts no lapas tiek drošs (aizsardzība pret XSS).
+
+## Prasības
+- Paplašinājumam: Google Chrome (dati un Python nav vajadzīgi).
+- Komandrindai un apmācībai: Python 3.13, `pip install -r requirements.txt` (scikit-learn **1.9.1** — ar citu versiju saglabātais modelis var neielādēties).
+- Windows: ja `python` nedarbojas, lietojiet `py`.
 
 ## Paplašinājuma uzstādīšana (dati nav vajadzīgi)
 1. `git clone https://github.com/e-lataks/Isteja-Cena.git`
 2. Chrome atvērt `chrome://extensions`, ieslēgt **Developer mode** (izstrādātāja režīms).
 3. **Load unpacked** (ielādēt neiepakotu) → izvēlēties mapi `Isteja-Cena/extension`.
 4. Atvērt jebkuru Rīgas dzīvokļa pārdošanas sludinājumu ss.lv — novērtējums parādās zem cenas.
+
+![Paplašinājums ss.lv lapā](docs/testi/N1_gold.png)
 
 ## Modeļa lietošana komandrindā
 Komandrindas rīks izmanto vienkāršāko modeli E1 (lineārā regresija), jo tam nav vajadzīga iela. Paplašinājums izmanto precīzāko modeli E4.
@@ -68,13 +76,17 @@ Pārbaudīts uz 9 658 jaunākajiem darījumiem (27.11.2025–05.11.2026), kurus 
 
 Mērķis MdAPE ≤ 20 % ir sasniegts. Sīkāk: [`docs/10_eksperimenti_beta.md`](docs/10_eksperimenti_beta.md), [`docs/11_kludu_analize.md`](docs/11_kludu_analize.md).
 
-Paplašinājuma testi: [`docs/08_testi.md`](docs/08_testi.md) (8 pārbaudes uz reāliem sludinājumiem).
+## Testēšana
+- **Automātiskie testi** (15): `py -m unittest discover -s tests -v` — ielu nosaukumi, metrikas, `predict.py` ievades pārbaude, dati, paplašinājuma drošība. Datu testi tiek izlaisti, ja nav mapes `data/processed`.
+- **Manuālie testi** uz reāliem ss.lv sludinājumiem: [`docs/08_testi.md`](docs/08_testi.md) (Alpha), [`docs/13_testi_drosiba.md`](docs/13_testi_drosiba.md) (Gold, pirms/pēc salīdzinājums).
+- Testos atrastas un izlabotas kļūdas: krievu valodas ielas (S3), XSS ievainojamība, kodējuma kļūda Windows, ielu cenu nesakritība (sk. `docs/12_integracija.md`, `docs/13_testi_drosiba.md`).
 
 ## Zināmās problēmas
 - Dārgiem dzīvokļiem (> 250 000 €) prognoze vidēji ir par zemu (~17 %).
 - Pirmskara mājām kļūda ir lielāka (~25 %), jo dzīvokļa stāvoklis datos nav zināms.
 - Mājas gads tiek noteikts aptuveni pēc sērijas (piem., 103. → ~1980. g.).
-- Mājas tips „Mūra” netiek atpazīts, „Ķieģeļu-paneļu” tiek uzskatīts par ķieģeļu māju.
+- „Ķieģeļu-paneļu” mājas tips tiek uzskatīts par ķieģeļu māju.
+- Dzīvokļa stāvoklis (remonts) datos nav zināms, tāpēc renovētiem dzīvokļiem prognoze var būt par zemu.
 - Ja ielas nav VZD datos, prognoze tiek rēķināta bez atrašanās vietas (parādās brīdinājums).
 - Sludinājuma cena parasti ir augstāka par darījuma cenu, tāpēc neliela starpība nenozīmē pārmaksu.
 - Rezultāts nav profesionāls nekustamā īpašuma vērtējums.
@@ -84,7 +96,8 @@ Paplašinājuma testi: [`docs/08_testi.md`](docs/08_testi.md) (8 pārbaudes uz r
 - `extension/` — Chrome paplašinājums
 - `models/` — apmācītais modelis
 - `results/` — rezultāti un metrikas
-- `docs/` — projekta dokumentācija un testi
+- `tests/` — automātiskie testi
+- `docs/` — projekta dokumentācija un testi (`docs/testi/` — ekrānuzņēmumi)
 - `data/` — dati (netiek glabāti Git)
 
 ## Datu avots un licence
@@ -97,3 +110,4 @@ Dati ir apstrādāti (atlasīti, attīrīti un pārveidoti) šī projekta vajadz
 - **v0.1-mvp** — lineārās regresijas modelis, prognoze komandrindā (`predict.py`).
 - **v0.2-alpha** — Chrome paplašinājums ss.lv (LV un RU), izņemti pagraba stāvi, ievades pārbaude, testi.
 - **v0.3-beta** — OOP arhitektūra, eksperimenti E2–E4, kļūdu analīze, paplašinājumā modelis E4 (MdAPE 15,7 %).
+- **v1.0-gold** — 15 automātiskie testi, XSS un kodējuma labojumi, jauns dizains ar cenu skalu, testi pirms/pēc.
