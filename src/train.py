@@ -4,7 +4,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from models import Dataset, Evaluator, SklearnModel, experiments
+from models import Dataset, Evaluator, best_name, experiments
 
 RESULTS_DIR = Path("results")
 MODEL_DIR = Path("models")
@@ -33,8 +33,8 @@ def main():
     RESULTS_DIR.mkdir(exist_ok=True)
     table.to_csv(RESULTS_DIR / "eksperimenti.csv", index=False)
 
-    ml = table[[isinstance(m, SklearnModel) for m in models]]
-    best = models[ml["MdAPE_proc"].idxmin()]
+    name = best_name(table)
+    best = next(m for m in models if m.name == name)
     save_examples(best, data.test)
     MODEL_DIR.mkdir(exist_ok=True)
     joblib.dump(best.pipeline, MODEL_DIR / "best_model.joblib")
@@ -42,7 +42,7 @@ def main():
 
     print()
     print(table.to_string(index=False))
-    gain = (1 - ml["MAE_eur"].min() / table["MAE_eur"][0]) * 100
+    gain = (1 - table.set_index("eksperiments").loc[name, "MAE_eur"] / table["MAE_eur"][0]) * 100
     print(f"\nLabākais modelis: {best.name} — par {gain:.1f} % precīzāks (MAE) nekā bāzes modelis.")
     print(f"Testa kopa: {len(data.test)} darījumi. Saglabāts: models/best_model.joblib")
 

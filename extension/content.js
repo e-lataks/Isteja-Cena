@@ -64,6 +64,27 @@ function postalCode(street, model) {
   return model.streets[key] || model.streets_last_word[key.split(" ").pop()] || null;
 }
 
+function streetPrice(ad, model) {
+  const key = `${ad.postalCode}|${streetKey(ad.street)}`;
+  return model.street_m2[key] ?? model.zip_m2[ad.postalCode] ?? model.overall_m2;
+}
+
+function predictM2(row, model) {
+  const x = [];
+  for (const c of model.categorical) {
+    const value = row[c.col] ?? c.fill;
+    for (const cat of c.cats) x.push(value === cat ? 1 : 0);
+  }
+  for (const n of model.numeric) x.push(row[n.col] ?? n.fill);
+  let total = model.baseline;
+  for (const t of model.trees) {
+    let i = 0;
+    while (t.f[i] >= 0) i = x[t.f[i]] <= t.t[i] ? t.l[i] : t.r[i];
+    total += t.v[i];
+  }
+  return total;
+}
+
 function predict(ad, model) {
   const now = new Date();
   const row = {
@@ -74,16 +95,9 @@ function predict(ad, model) {
     is_last_floor: ad.floor !== null && ad.floor === ad.floors ? 1 : 0,
     build_year: ad.buildYear, renovated: ad.renovated,
     months: (now.getFullYear() - 2021) * 12 + now.getMonth(),
+    street_m2: streetPrice(ad, model),
   };
-  let m2 = model.intercept;
-  for (const [col, c] of Object.entries(model.categorical)) {
-    m2 += c.weights[row[col] ?? c.fill] ?? 0;
-  }
-  for (const [col, n] of Object.entries(model.numeric)) {
-    const v = row[col] ?? n.fill;
-    m2 += ((v - n.mean) / n.scale) * n.weight;
-  }
-  return m2 * ad.area;
+  return predictM2(row, model) * ad.area;
 }
 
 function check(ad) {
@@ -128,7 +142,8 @@ function run(model) {
   const warnings = [];
   if (!ad.postalCode) warnings.push(`iela „${ad.street}” nav atpazīta`);
   if (!ad.buildYear) warnings.push("nezināma sērija, mājas gads pieņemts vidējais");
-  if (ad.buildYear >= 2015) warnings.push("jaunajiem projektiem datu ir maz");
+  if (ad.buildYear && ad.buildYear < 1945) warnings.push("pirmskara mājām precizitāte zemāka");
+  if (predicted > 250000) warnings.push("dārgiem dzīvokļiem prognoze var būt par zemu");
   if (ad.area > 150) warnings.push("ļoti liels dzīvoklis");
 
   let verdict = "";
@@ -148,4 +163,4 @@ function run(model) {
   );
 }
 
-if (typeof ISTA_MODEL !== "undefined") run(ISTA_MODEL);
+if (typeof ISTA_MODEL !== "undefined" && typeof document !== "undefined") run(ISTA_MODEL);

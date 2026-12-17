@@ -40,28 +40,30 @@ Dati, pazīmes un testa kopa ir tie paši, kas E0 un E1 (9 658 jaunākie darīju
 
 Modelis: tas pats E3 + pazīme `street_m2`.
 
+Ielu nosaukumi tiek normalizēti tāpat kā paplašinājumā (bez „iela/gatve”, bez garumzīmēm), lai apmācībā un pārlūkā ielas cena tiktu atrasta vienādi.
+
 ### Kopējie rezultāti
 
 | Eksperiments | MAE € | MdAPE % | Kļūda ≤ 20 % |
 |---|---|---|---|
 | E3 Gradientu boostings | 15 034 | 15,7 | 60,1 % |
-| **E4 Boostings + ielas cena** | **14 729** | **15,6** | 60,0 % |
+| **E4 Boostings + ielas cena** | **14 787** | **15,7** | 59,9 % |
 
 ### Problemātiskās grupas (MdAPE)
 
 | Grupa | E3 | E4 |
 |---|---|---|
-| Indekss 1003 | 28,3 % | **23,6 %** |
-| Indekss 1050 | 23,7 % | **21,1 %** |
+| Indekss 1003 | 28,3 % | **24,2 %** |
+| Indekss 1050 | 23,7 % | **22,9 %** |
 | Indekss 1012 | 23,5 % | vairs nav 5 sliktāko vidū |
-| Cena > 250k € | 19,4 % (nobīde −19,2 %) | **17,6 %** (nobīde −17,0 %) |
-| Būvēts līdz 1945 | 25,5 % | **24,6 %** |
+| Cena > 250k € | 19,4 % (nobīde −19,2 %) | **17,7 %** (nobīde −16,9 %) |
+| Būvēts līdz 1945 | 25,5 % | **24,8 %** |
 
 ### Secinājums
-- Kopumā uzlabojums ir neliels (MAE −2 %), jo tipiskiem dzīvokļiem pasta indekss jau bija pietiekams.
-- **Hipotēze apstiprinājās:** tur, kur modelis kļūdījās visvairāk, kļūda samazinājās. Visvairāk indeksā 1003 (−4,7 procentpunkti).
-- Indeksā 1005 kļūda nedaudz pieauga (21,2 → 22,4 %), un indekss 1001 parādījās sliktāko sarakstā (23,9 %).
-- **Izvēlēts E4** kā galīgais modelis: tas ir precīzākais pēc MAE un MdAPE un labāk strādā dārgiem dzīvokļiem.
+- Kopējā mediānā kļūda nemainījās (15,7 %), vidējā kļūda samazinājās par 1,6 % (MAE −247 €).
+- **Hipotēze daļēji apstiprinājās:** tur, kur modelis kļūdījās visvairāk, kļūda samazinājās — visvairāk indeksā 1003 (−4,1 procentpunkti) un dārgiem dzīvokļiem.
+- Indeksā 1005 kļūda nedaudz pieauga (21,2 → 22,0 %), un indekss 1001 parādījās sliktāko sarakstā (23,5 %).
+- **Izvēlēts E4.** Labākā modeļa izvēles noteikums: mazākais MdAPE, ja tas vienāds — mazākais MAE (funkcija `best_name()` `src/models.py`).
 
 ## Nākamais solis
-12. modulis: E4 iebūvēšana paplašinājumā. Pagaidām paplašinājums izmanto E1 (`linear_regression.joblib`), E4 saglabāts `models/best_model.joblib`.
+12. modulis: E4 iebūvēšana paplašinājumā — sk. `docs/12_integracija.md`.

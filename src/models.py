@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +16,13 @@ CATEGORICAL = ["postal_code", "material_group"]
 NUMERIC = ["area", "rooms", "floor", "building_floors", "is_first_floor", "is_last_floor",
            "build_year", "renovated", "months"]
 FEATURES = CATEGORICAL + NUMERIC
+STREET_SUFFIX = r"\s+(iela|gatve|prospekts|bulvaris|soseja|laukums|krastmala|aleja|dambis|linija|cels|skerslinija)$"
+
+
+def street_key(name):
+    name = unicodedata.normalize("NFD", str(name).strip().lower())
+    name = "".join(ch for ch in name if not unicodedata.combining(ch))
+    return re.sub(STREET_SUFFIX, "", name).strip()
 
 
 class Dataset:
@@ -25,14 +34,14 @@ class Dataset:
     @staticmethod
     def street_table(df, k=5):
         zip_m2 = df.groupby("postal_code")["price_m2"].median()
-        g = df.groupby(["postal_code", "street"])["price_m2"].agg(["median", "size"]).reset_index()
+        g = df.groupby(["postal_code", "street_key"])["price_m2"].agg(["median", "size"]).reset_index()
         prior = g["postal_code"].map(zip_m2)
         g["street_m2"] = (g["median"] * g["size"] + prior * k) / (g["size"] + k)
-        return g.set_index(["postal_code", "street"])["street_m2"], zip_m2
+        return g.set_index(["postal_code", "street_key"])["street_m2"], zip_m2
 
     @staticmethod
     def lookup(df, table, zip_m2, overall):
-        keys = pd.MultiIndex.from_frame(df[["postal_code", "street"]])
+        keys = pd.MultiIndex.from_frame(df[["postal_code", "street_key"]])
         return (pd.Series(table.reindex(keys).to_numpy(), index=df.index)
                 .fillna(df["postal_code"].map(zip_m2)).fillna(overall))
 
@@ -52,6 +61,7 @@ class Dataset:
     def load(path):
         df = pd.read_csv(path, dtype={"postal_code": str})
         df["months"] = (df["deal_year"] - 2021) * 12 + df["deal_month"] - 1
+        df["street_key"] = df["street"].map(street_key, na_action="ignore")
         return df
 
 
@@ -113,6 +123,11 @@ class Evaluator:
             "MdAPE_proc": round(error.median() * 100, 1),
             "lidz_20proc": round((error <= 0.20).mean() * 100, 1),
         }
+
+
+def best_name(table):
+    ml = table[table["eksperiments"] != "E0 Bāzes modelis"]
+    return ml.sort_values(["MdAPE_proc", "MAE_eur"]).iloc[0]["eksperiments"]
 
 
 def experiments():
