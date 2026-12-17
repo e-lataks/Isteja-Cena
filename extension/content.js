@@ -135,7 +135,7 @@ function scale(predicted, price) {
   const low = predicted * 0.9, high = predicted * 1.1;
   const from = Math.min(low, price ?? low) * 0.92, to = Math.max(high, price ?? high) * 1.08;
   const pos = (v) => ((v - from) / (to - from) * 100).toFixed(2);
-  const clampLabel = (p) => Math.min(Math.max(p, 9), 91).toFixed(2);
+  const clampLabel = (p) => Math.min(Math.max(p, 15), 85).toFixed(2);
   const marker = price
     ? `<div class="ic-mark" style="left:${pos(price)}%"></div>` +
       `<div class="ic-label ic-label-top" style="left:${clampLabel(pos(price))}%">sludinājumā <b>${euro(price)}</b></div>`
