@@ -1,10 +1,14 @@
 import argparse
+import sys
 from datetime import date
 
 import joblib
 import pandas as pd
 
 MODEL_FILE = "models/linear_regression.joblib"
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
 
 parser = argparse.ArgumentParser(description="Dzīvokļa cenas prognoze")
 parser.add_argument("--indekss", required=True, help="Pasta indekss bez LV-, piem. 1021")

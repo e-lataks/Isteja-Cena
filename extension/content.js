@@ -6,7 +6,7 @@ const SERIES = [
   [/316/, 1958], [/318/, 1960],
 ];
 const MATERIALS = [
-  [/ķieģeļ|кирпич/, "kiegelis"], [/panel|панел|monol|монол/, "betons"],
+  [/ķieģeļ|кирпич|mūra|каменн/, "kiegelis"], [/panel|панел|monol|монол/, "betons"],
   [/kok|дерев/, "koks"], [/blok|блоч|gāzbet|газобет/, "vieglbetons"],
 ];
 const STREET_SUFFIX = /\s+(iela|gatve|prospekts|bulvaris|soseja|laukums|krastmala|aleja|dambis|linija|cels)$/;
@@ -20,6 +20,10 @@ function streetKey(street) {
   const latin = street.toLowerCase().replace(/[а-яё]/g, (ch) => CYRILLIC[ch]);
   const plain = latin.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return plain.replace(STREET_SUFFIX, "").trim();
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 }
 
 function cell(id) {
@@ -140,7 +144,7 @@ function run(model) {
   const predicted = predict(ad, model);
   const spread = model.quality.MdAPE_proc / 100;
   const warnings = [];
-  if (!ad.postalCode) warnings.push(`iela „${ad.street}” nav atpazīta`);
+  if (!ad.postalCode) warnings.push(`iela „${escapeHtml(ad.street)}” nav atpazīta`);
   if (!ad.buildYear) warnings.push("nezināma sērija, mājas gads pieņemts vidējais");
   if (ad.buildYear && ad.buildYear < 1945) warnings.push("pirmskara mājām precizitāte zemāka");
   if (predicted > 250000) warnings.push("dārgiem dzīvokļiem prognoze var būt par zemu");
