@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from models import FEATURES, Dataset
+from models import Dataset
 
 RESULTS = Path("results")
 CHARTS = RESULTS / "grafiki"
@@ -30,7 +30,7 @@ def markdown(df, index=True):
 
 
 def errors(model, df):
-    pred = model.predict(df[FEATURES]) * df["area"]
+    pred = model.predict(df) * df["area"]
     return (pred - df["price"]) / df["price"]
 
 
@@ -39,13 +39,13 @@ def summary(df, col):
     return pd.DataFrame({
         "darījumi": g.size(),
         "E1 MdAPE %": (g["err_e1"].apply(lambda e: e.abs().median()) * 100).round(1),
-        "E3 MdAPE %": (g["err_e3"].apply(lambda e: e.abs().median()) * 100).round(1),
-        "E3 nobīde %": (g["err_e3"].median() * 100).round(1),
+        "Labākā MdAPE %": (g["err_e3"].apply(lambda e: e.abs().median()) * 100).round(1),
+        "Labākā nobīde %": (g["err_e3"].median() * 100).round(1),
     })
 
 
 def chart(table, title, name):
-    ax = table[["E1 MdAPE %", "E3 MdAPE %"]].plot.bar(figsize=(9, 4.5), color=["#A8B8CC", "#265BDD"], rot=0)
+    ax = table[["E1 MdAPE %", "Labākā MdAPE %"]].plot.bar(figsize=(9, 4.5), color=["#A8B8CC", "#265BDD"], rot=0)
     ax.axhline(20, color="#EF4444", linestyle="--", linewidth=1.2, label="Mērķis 20 %")
     ax.set_title(f"Mediānā kļūda pēc: {title.lower()}")
     ax.set_ylabel("MdAPE, %")
@@ -75,7 +75,7 @@ def main():
         print(f"\n{title}\n{table.to_string()}")
 
     by_zip = summary(test, "postal_code")
-    by_zip = by_zip[by_zip["darījumi"] >= 30].sort_values("E3 MdAPE %", ascending=False).head(5)
+    by_zip = by_zip[by_zip["darījumi"] >= 30].sort_values("Labākā MdAPE %", ascending=False).head(5)
     lines += ["## 5 pasta indeksi ar lielāko kļūdu (≥ 30 darījumi)", "", markdown(by_zip), ""]
     print(f"\nSliktākie pasta indeksi\n{by_zip.to_string()}")
 

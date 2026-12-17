@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -19,6 +20,33 @@ class Dataset:
     def __init__(self, data_dir=DATA_DIR):
         self.train = self.load(data_dir / "train.csv")
         self.test = self.load(data_dir / "test.csv")
+        self.add_street_price()
+
+    @staticmethod
+    def street_table(df, k=5):
+        zip_m2 = df.groupby("postal_code")["price_m2"].median()
+        g = df.groupby(["postal_code", "street"])["price_m2"].agg(["median", "size"]).reset_index()
+        prior = g["postal_code"].map(zip_m2)
+        g["street_m2"] = (g["median"] * g["size"] + prior * k) / (g["size"] + k)
+        return g.set_index(["postal_code", "street"])["street_m2"], zip_m2
+
+    @staticmethod
+    def lookup(df, table, zip_m2, overall):
+        keys = pd.MultiIndex.from_frame(df[["postal_code", "street"]])
+        return (pd.Series(table.reindex(keys).to_numpy(), index=df.index)
+                .fillna(df["postal_code"].map(zip_m2)).fillna(overall))
+
+    def add_street_price(self, folds=5):
+        overall = self.train["price_m2"].median()
+        fold = np.arange(len(self.train)) % folds
+        self.train["street_m2"] = 0.0
+        for f in range(folds):
+            part = self.train[fold != f]
+            table, zip_m2 = self.street_table(part)
+            idx = self.train.index[fold == f]
+            self.train.loc[idx, "street_m2"] = self.lookup(self.train.loc[idx], table, zip_m2, overall)
+        table, zip_m2 = self.street_table(self.train)
+        self.test["street_m2"] = self.lookup(self.test, table, zip_m2, overall)
 
     @staticmethod
     def load(path):
@@ -53,22 +81,23 @@ class MedianBaseline(PriceModel):
 
 
 class SklearnModel(PriceModel):
-    def __init__(self, name, estimator, scale=True):
+    def __init__(self, name, estimator, scale=True, extra=()):
         self.name = name
+        self.features = FEATURES + list(extra)
         num = [SimpleImputer(strategy="median")] + ([StandardScaler()] if scale else [])
         prep = ColumnTransformer([
             ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"),
                                   OneHotEncoder(handle_unknown="ignore", sparse_output=False)), CATEGORICAL),
-            ("num", make_pipeline(*num), NUMERIC),
+            ("num", make_pipeline(*num), NUMERIC + list(extra)),
         ])
         self.pipeline = make_pipeline(prep, estimator)
 
     def fit(self, train):
-        self.pipeline.fit(train[FEATURES], train["price_m2"])
+        self.pipeline.fit(train[self.features], train["price_m2"])
         return self
 
     def predict_m2(self, df):
-        return self.pipeline.predict(df[FEATURES])
+        return self.pipeline.predict(df[self.features])
 
 
 class Evaluator:
@@ -94,4 +123,6 @@ def experiments():
             n_estimators=200, min_samples_leaf=3, n_jobs=-1, random_state=42), scale=False),
         SklearnModel("E3 Gradientu boostings", HistGradientBoostingRegressor(
             max_iter=500, learning_rate=0.05, random_state=42), scale=False),
+        SklearnModel("E4 Boostings + ielas cena", HistGradientBoostingRegressor(
+            max_iter=500, learning_rate=0.05, random_state=42), scale=False, extra=["street_m2"]),
     ]

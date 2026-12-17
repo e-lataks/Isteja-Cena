@@ -29,6 +29,39 @@ Dati, pazīmes un testa kopa ir tie paši, kas E0 un E1 (9 658 jaunākie darīju
 - Koku modeļi labāk uztver sarežģītas sakarības, piemēram, ka jauna māja centrā maksā daudz vairāk nekā jauna māja nomalē. Lineārā regresija katru pazīmi skaita atsevišķi.
 - E2 un E3 rezultāti ir līdzīgi, bet E3 apmācās 4 reizes ātrāk un ir nedaudz precīzāks, tāpēc **izvēlēts E3**.
 
-## Nākamie soļi
-- 11. modulis: kļūdu analīze — kur E3 kļūdās visvairāk (rajoni, mājas vecums, dārgie projekti).
-- 12. modulis: E3 iebūvēšana paplašinājumā. Pagaidām paplašinājums izmanto E1 (`linear_regression.joblib`), E3 saglabāts `models/best_model.joblib`.
+## E4 — pēc kļūdu analīzes
+
+**Hipotēze** (no `docs/11_kludu_analize.md`): pasta indekss ir pārāk rupjš, jo vienā indeksā ir gan dārgas, gan lētas ielas. Ja modelim pievieno ielas tipisko cenu, kļūda problemātiskajos indeksos samazināsies.
+
+**Jaunā pazīme `street_m2`** — ielas mediānā cena par m²:
+- aprēķināta tikai no apmācības kopas, lai tests paliktu godīgs;
+- apmācības kopā aprēķināta pa 5 daļām: katrs darījums saņem ielas cenu, kas aprēķināta bez tā paša;
+- ielām ar maz darījumiem vērtība tiek tuvināta pasta indeksa mediānai, nezināmām ielām izmanto indeksa mediānu.
+
+Modelis: tas pats E3 + pazīme `street_m2`.
+
+### Kopējie rezultāti
+
+| Eksperiments | MAE € | MdAPE % | Kļūda ≤ 20 % |
+|---|---|---|---|
+| E3 Gradientu boostings | 15 034 | 15,7 | 60,1 % |
+| **E4 Boostings + ielas cena** | **14 729** | **15,6** | 60,0 % |
+
+### Problemātiskās grupas (MdAPE)
+
+| Grupa | E3 | E4 |
+|---|---|---|
+| Indekss 1003 | 28,3 % | **23,6 %** |
+| Indekss 1050 | 23,7 % | **21,1 %** |
+| Indekss 1012 | 23,5 % | vairs nav 5 sliktāko vidū |
+| Cena > 250k € | 19,4 % (nobīde −19,2 %) | **17,6 %** (nobīde −17,0 %) |
+| Būvēts līdz 1945 | 25,5 % | **24,6 %** |
+
+### Secinājums
+- Kopumā uzlabojums ir neliels (MAE −2 %), jo tipiskiem dzīvokļiem pasta indekss jau bija pietiekams.
+- **Hipotēze apstiprinājās:** tur, kur modelis kļūdījās visvairāk, kļūda samazinājās. Visvairāk indeksā 1003 (−4,7 procentpunkti).
+- Indeksā 1005 kļūda nedaudz pieauga (21,2 → 22,4 %), un indekss 1001 parādījās sliktāko sarakstā (23,9 %).
+- **Izvēlēts E4** kā galīgais modelis: tas ir precīzākais pēc MAE un MdAPE un labāk strādā dārgiem dzīvokļiem.
+
+## Nākamais solis
+12. modulis: E4 iebūvēšana paplašinājumā. Pagaidām paplašinājums izmanto E1 (`linear_regression.joblib`), E4 saglabāts `models/best_model.joblib`.
