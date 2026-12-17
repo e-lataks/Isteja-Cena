@@ -122,48 +122,68 @@ function euro(x) {
 }
 
 function render(html, kind) {
-  const box = document.createElement("div");
+  const box = document.createElement("section");
   box.id = "istacena-box";
-  box.className = "istacena istacena-" + kind;
-  box.innerHTML = '<div class="istacena-title">ĪstāCena</div>' + html;
+  box.className = "ic ic-" + kind;
+  box.setAttribute("aria-label", "ĪstāCena cenas novērtējums");
+  box.innerHTML = '<div class="ic-head">ĪstāCena</div>' + html;
   const anchor = document.getElementById("tdo_8")?.closest("table") || document.getElementById("msg_div_msg");
   anchor.insertAdjacentElement("afterend", box);
+}
+
+function scale(predicted, price) {
+  const low = predicted * 0.9, high = predicted * 1.1;
+  const from = Math.min(low, price ?? low) * 0.92, to = Math.max(high, price ?? high) * 1.08;
+  const pos = (v) => ((v - from) / (to - from) * 100).toFixed(2);
+  const clampLabel = (p) => Math.min(Math.max(p, 9), 91).toFixed(2);
+  const marker = price
+    ? `<div class="ic-mark" style="left:${pos(price)}%"></div>` +
+      `<div class="ic-label ic-label-top" style="left:${clampLabel(pos(price))}%">sludinājumā <b>${euro(price)}</b></div>`
+    : "";
+  return `<div class="ic-scale" aria-hidden="true">` +
+    `<div class="ic-track"></div>` +
+    `<div class="ic-band" style="left:${pos(low)}%;width:${(pos(high) - pos(low)).toFixed(2)}%"></div>` +
+    `<div class="ic-tick" style="left:${pos(predicted)}%"></div>` +
+    marker +
+    `<div class="ic-label ic-label-bottom" style="left:${clampLabel(pos(predicted))}%">prognoze <b>${euro(predicted)}</b></div>` +
+    `</div>`;
 }
 
 function run(model) {
   if (!document.getElementById("tdo_8")) return;
   const ad = readAd();
   if (!ad.isSale) return;
-  if (!ad.isRiga) return render("<p>Modelis darbojas tikai Rīgas dzīvokļiem.</p>", "info");
+  if (!ad.isRiga) return render('<p class="ic-msg">Cenu novērtējam tikai Rīgas dzīvokļiem.</p>', "info");
 
   const { missing, errors } = check(ad);
-  if (missing.length) return render(`<p>Trūkst datu: ${missing.join(", ")}. Cenu nevar novērtēt.</p>`, "error");
-  if (errors.length) return render(`<p>Nevar novērtēt: ${errors.join("; ")}.</p>`, "error");
+  if (missing.length) return render(`<p class="ic-msg">Sludinājumā nav norādīts: ${missing.join(", ")}. Bez tā cenu novērtēt nevar.</p>`, "error");
+  if (errors.length) return render(`<p class="ic-msg">Cenu novērtēt nevar: ${errors.join("; ")}.</p>`, "error");
 
   ad.postalCode = postalCode(ad.street, model);
   const predicted = predict(ad, model);
   const spread = model.quality.MdAPE_proc / 100;
   const warnings = [];
-  if (!ad.postalCode) warnings.push(`iela „${escapeHtml(ad.street)}” nav atpazīta`);
-  if (!ad.buildYear) warnings.push("nezināma sērija, mājas gads pieņemts vidējais");
-  if (ad.buildYear && ad.buildYear < 1945) warnings.push("pirmskara mājām precizitāte zemāka");
-  if (predicted > 250000) warnings.push("dārgiem dzīvokļiem prognoze var būt par zemu");
-  if (ad.area > 150) warnings.push("ļoti liels dzīvoklis");
+  if (!ad.postalCode) warnings.push(`iela „${escapeHtml(ad.street)}” nav atrasta, vieta nav ņemta vērā`);
+  if (!ad.buildYear) warnings.push("nezināma sērija, mājas vecums pieņemts vidējais");
+  if (ad.buildYear && ad.buildYear < 1945) warnings.push("pirmskara mājām kļūda parasti ir lielāka");
+  if (predicted > 250000) warnings.push("dārgiem dzīvokļiem prognoze mēdz būt par zemu");
+  if (ad.area > 150) warnings.push("ļoti lieliem dzīvokļiem datu ir maz");
 
-  let verdict = "";
+  let verdict = "", kind = "none";
   if (ad.price) {
     const diff = (ad.price - predicted) / predicted * 100;
-    const label = diff > 10 ? "dārgāk par tirgu" : diff < -10 ? "lētāk par tirgu" : "atbilst tirgum";
-    const kind = diff > 10 ? "up" : diff < -10 ? "down" : "ok";
-    verdict = `<p class="istacena-verdict istacena-${kind}">Sludinājuma cena ir par ${diff > 0 ? "+" : ""}${Math.round(diff)} % — ${label}</p>`;
+    kind = diff > 10 ? "up" : diff < -10 ? "down" : "ok";
+    const amount = `${Math.abs(Math.round(diff))} % ${diff >= 0 ? "dārgāk" : "lētāk"} nekā prognoze`;
+    const label = { up: "dārgāk par tirgu", down: "lētāk par tirgu", ok: "atbilst tirgum" }[kind];
+    verdict = `<p class="ic-verdict"><b>${label[0].toUpperCase() + label.slice(1)}.</b> Sludinājumā ${amount}.</p>`;
   }
   render(
-    `<p class="istacena-price">Prognozētā darījuma cena: <b>${euro(predicted)}</b> (${euro(predicted / ad.area)}/m²)</p>` +
-    `<p class="istacena-range">Aptuvenais diapazons: ${euro(predicted * (1 - spread))} – ${euro(predicted * (1 + spread))}</p>` +
     verdict +
-    (warnings.length ? `<p class="istacena-warn">⚠ Zemāka precizitāte: ${warnings.join("; ")}.</p>` : "") +
-    `<p class="istacena-note">Balstīts uz VZD darījumu datiem (CC BY 4.0). Nav profesionāls vērtējums.</p>`,
-    warnings.length ? "warn" : "ok"
+    scale(predicted, ad.price) +
+    `<p class="ic-facts">Zaļā zona: atbilst tirgum (±10 %). Ticamais diapazons ${euro(predicted * (1 - spread))} – ${euro(predicted * (1 + spread))}.</p>` +
+    (warnings.length ? `<p class="ic-warn">Mazāka precizitāte: ${warnings.join("; ")}.</p>` : "") +
+    `<p class="ic-note">Pēc VZD darījumu datiem (CC BY 4.0). Nav profesionāls vērtējums.</p>`,
+    kind
   );
 }
 
